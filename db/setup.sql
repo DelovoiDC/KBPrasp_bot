@@ -45,3 +45,14 @@ CREATE TABLE ej_average_data (
     `mark` VARCHAR(3) NOT NULL,
     FOREIGN KEY (`chat_id`) REFERENCES `users` (`chat_id`)
 );
+
+CREATE TABLE user_absences (
+    `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `chat_id` VARCHAR(20) NOT NULL,
+    `subject` VARCHAR(100) NOT NULL,
+    `date` VARCHAR(10) NOT NULL,
+    `hours` INT UNSIGNED NOT NULL DEFAULT 2,
+    `note` VARCHAR(200),
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (`chat_id`) REFERENCES `users` (`chat_id`)
+);
