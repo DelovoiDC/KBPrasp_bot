@@ -1,29 +1,103 @@
-# KBPrasp_bot - a bot for helping students of College of business and law
+# KBPrasp Bot
 
-This bot is developed with various features in mind to let people use most of the College of business and law's services right in a telegram chat.
+Telegram-бот для учащихся Колледжа бизнеса и права (КБиП). Расписание, электронный журнал, отслеживание пропусков — всё в одном чате.
 
+## Возможности
 
-## Installation
+- **Расписание** — просмотр расписания для групп, преподавателей, кабинетов и предметов с навигацией по дням
+- **Подписки** — автоматическая рассылка расписания на следующий день (проверка с 9:00 до 21:00)
+- **Электронный журнал** — просмотр новых отметок, средний балл, подписка на обновления
+- **Пропуски (н-ки)** — синхронизация из журнала или ручной ввод, сводка по предметам
+- **Inline-кнопки** — удобная навигация через меню с callback-кнопками
+- **Настройки** — отображение времени в расписании, расширенная информация в журнале
+- **Обратная связь** — отзывы пользователей отправляются в канал администратора
 
-The installation process is plain and simple.
+## Архитектура
 
-1. Clone the repository
-2. Set up a mysql database server and create a database
-3. Create necessary tables in the database, using setup.sql file in the `db` directory
-4. Create an app in your [Telegram core](https://my.telegram.org/apps) and grab api id and api hash
-5. Go to [BotFather](https://t.me/BotFather) and get your bot token
-6. Fill the .env file with the necessary data
-7. Set up python virtual environment and install requirements from requirements.txt
-8. Fill database tables with data, acuired from scripts in the `tools` directory
-9. Run the bot with `python main.py`
+```
+main.py                  # Точка входа
+bot/
+├── client.py            # TelegramClient + AsyncIOScheduler
+├── config.py            # Конфигурация из .env и JSON
+├── database.py          # MySQL connection pool, модели, запросы
+├── parsers/
+│   ├── schedule.py      # Парсер расписания с kbp.by
+│   └── journal.py       # Парсер электронного журнала с ej.kbp.by
+├── keyboards/
+│   └── menus.py         # Все inline-клавиатуры
+└── handlers/
+    ├── __init__.py      # Регистрация хендлеров + text dispatcher
+    ├── common.py        # Общие утилиты, Action enum, MessagePane
+    ├── general.py       # /start, /help, меню, отзывы
+    ├── schedule.py      # Расписание, навигация, поиск
+    ├── journal.py       # Электронный журнал
+    ├── absences.py      # Пропуски (н-ки)
+    ├── subscriptions.py # Подписки + cron-задачи
+    ├── settings.py      # Настройки пользователя
+    └── admin.py         # Админ-рассылка
+messages.json            # Тексты сообщений
+schedule.json            # Расписание звонков
+db/setup.sql             # SQL-схема базы данных
+```
 
-If you use docker, there is a Dockerfile to build a docker image.
+## Установка
 
-## Contributing
+1. Клонируйте репозиторий
+2. Настройте MySQL-сервер и создайте базу данных
+3. Создайте таблицы из `db/setup.sql`
+4. Создайте приложение в [Telegram API](https://my.telegram.org/apps) — получите API ID и API Hash
+5. Получите токен бота у [BotFather](https://t.me/BotFather)
+6. Заполните `.env` файл (см. ниже)
+7. Создайте виртуальное окружение и установите зависимости:
+   ```bash
+   python -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+8. Заполните таблицы данными с помощью скриптов из `tools/`
+9. Запустите бота:
+   ```bash
+   python main.py
+   ```
 
-If you want to contribute to the bot, you can do so by forking the repository, making changes and sending a pull request.
+### Переменные окружения (.env)
 
-## License
+```env
+TELEGRAM_API_ID=...
+TELEGRAM_API_HASH=...
+TELEGRAM_BOT_TOKEN=...
+FEEDBACK_CHANNEL_ID=...
+MYSQL_HOST=localhost
+MYSQL_USER=...
+MYSQL_PASSWORD=...
+MYSQL_DATABASE=...
+```
 
-This project is licensed under the GPLv3 License - see the LICENSE file for details
+### Docker
 
+```bash
+docker build -t kbprasp-bot .
+docker run --env-file .env kbprasp-bot
+```
+
+## Команды бота
+
+| Команда | Описание |
+|---------|----------|
+| `/start` | Главное меню |
+| `/help` | Справка |
+| `/rasp [группа]` | Расписание |
+| `/set_entity [группа]` | Установить группу по умолчанию |
+| `/sub [группа]` | Подписаться на расписание |
+| `/unsub` | Отписаться от расписания |
+| `/ej` | Новые отметки из журнала |
+| `/average` | Средний балл |
+| `/del_ej` | Удалить данные журнала |
+| `/sub_ej` | Подписаться на журнал |
+| `/unsub_ej` | Отписаться от журнала |
+| `/settings` | Настройки |
+| `/feedback` | Обратная связь |
+
+## Лицензия
+
+GPLv3 — см. файл LICENSE.

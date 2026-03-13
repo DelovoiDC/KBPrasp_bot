@@ -33,7 +33,7 @@ CREATE TABLE ej_marks (
     `mark` VARCHAR(20) NOT NULL,
     `name` VARCHAR(20) NOT NULL,
     `month` VARCHAR(2) NOT NULL,
-    `dat` VARCHAR(2) NOT NULL,
+    `day` VARCHAR(2) NOT NULL,
     `title` VARCHAR(100),
     FOREIGN KEY (`chat_id`) REFERENCES `users` (`chat_id`)
 );
@@ -43,5 +43,16 @@ CREATE TABLE ej_average_data (
     `chat_id` VARCHAR(20) NOT NULL,
     `name` VARCHAR(20) NOT NULL,
     `mark` VARCHAR(3) NOT NULL,
+    FOREIGN KEY (`chat_id`) REFERENCES `users` (`chat_id`)
+);
+
+CREATE TABLE user_absences (
+    `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `chat_id` VARCHAR(20) NOT NULL,
+    `subject` VARCHAR(100) NOT NULL,
+    `absence_date` VARCHAR(10) NOT NULL,
+    `hours` INT UNSIGNED NOT NULL DEFAULT 2,
+    `note` VARCHAR(200),
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (`chat_id`) REFERENCES `users` (`chat_id`)
 );
