@@ -4,10 +4,10 @@ import logging
 from enum import Enum
 from functools import wraps
 
-from telethon import events
-
 from ..client import client
 from ..config import MESSAGES
+from telethon import events
+
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +44,7 @@ class Action(Enum):
     ABS_DATE = 'abs_date'
     ABS_HOURS = 'abs_hours'
     RASP_SEARCH = 'rasp_search'
+        SET_ENTITY = 'set_entity'
 
 
 actions: dict[int, Action] = {}
