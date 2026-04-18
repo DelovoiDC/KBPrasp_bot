@@ -15,10 +15,10 @@ def _admin_only(func):
     from functools import wraps
 
     @wraps(func)
-    def wrapper(event, user: User, *args, **kwargs):
+    async def wrapper(event, user: User, *args, **kwargs):
         if user.status != Status.ADMIN:
-            return client.send_message(event.chat_id, MESSAGES['placeholder'])
-        return func(event, user, *args, **kwargs)
+            return await client.send_message(event.chat_id, MESSAGES['placeholder'])
+        return await func(event, user, *args, **kwargs)
     return wrapper
 
 
