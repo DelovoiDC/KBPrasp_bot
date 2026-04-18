@@ -29,12 +29,11 @@ def _users_only(func):
     from functools import wraps
 
     @wraps(func)
-    def wrapper(event, user: User, *args, **kwargs):
+    async def wrapper(event, user: User, *args, **kwargs):
         if user.status == Status.GROUP:
-            return client.send_message(event.chat_id, MESSAGES['placeholder'])
-        return func(event, user, *args, **kwargs)
+            return await client.send_message(event.chat_id, MESSAGES['placeholder'])
+        return await func(event, user, *args, **kwargs)
     return wrapper
-
 
 async def check_ej(user: User, surname: str, group, birth: str) -> list[Mark]:
     marks = kbp_ej.get_marks(surname, group, birth)
