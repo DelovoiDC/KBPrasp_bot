@@ -527,7 +527,7 @@ def with_user(f):
     from telethon import events
 
     @wraps(f)
-    def wrapper(event: events.NewMessage.Event | events.CallbackQuery.Event, *args, **kwargs):
-        return f(event, User(event.chat_id), *args, **kwargs)
+    async def wrapper(event: events.NewMessage.Event | events.CallbackQuery.Event, *args, **kwargs):
+        return await f(event, User(event.chat_id), *args, **kwargs)
 
     return wrapper
