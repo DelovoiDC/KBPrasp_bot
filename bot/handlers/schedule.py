@@ -278,9 +278,9 @@ async def rasp_set_entity_prompt(event: events.CallbackQuery.Event, user: User):
     if rasp_entity is not None:
         msg = MESSAGES['set_entity']['current_entity'].format(
             rasp_entity.type.alias(), rasp_entity.name) + '\n' + msg
-    await client.edit_message(event.chat_id, event.message_id, msg,
-                              parse_mode='md', buttons=back_to_main())
-
+        await client.send_message(event.chat_id, msg,
+                              parse_mode='md', buttons=cancel_button())
+    actions[event.chat_id] = Action.SET_ENTITY
 
 # ── Entity selection callbacks ───────────────────────────────────────
 
@@ -418,4 +418,21 @@ async def handle_rasp_search(event: events.NewMessage.Event) -> bool:
     entity = await _ensure_rasp_entity(user, name, 'rasp_data')
     if entity is not None:
         await _show_rasp(user, entity)
+    return True
+
+async def handle_set_entity(event: events.NewMessage.Event) -> bool:
+    """Process set_entity text input. Returns True if handled."""
+    if event.chat_id not in actions or actions[event.chat_id] != Action.SET_ENTITY:
+        return False
+    actions.pop(event.chat_id)
+    name = common_translit(event.message.text.strip())
+    user = User(event.chat_id)
+    entity = await _ensure_rasp_entity(user, name, 'set_entity')
+    if entity is not None:
+        user.rasp_entity = entity
+        await client.send_message(
+            event.chat_id,
+            MESSAGES['set_entity']['success'].format(entity.type.alias(), entity.name),
+            parse_mode='md', buttons=back_to_main(),
+        )
     return True
