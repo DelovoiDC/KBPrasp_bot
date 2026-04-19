@@ -44,14 +44,19 @@ async def handle_abs_view(event: events.CallbackQuery.Event, user: User):
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
     
-    msg = "📋 **Ваши пропуски (н-ки):**\n\n"
+    msg = "📋 **Ваши пропуски (н-ки):**
+
+"
     for a in absences:
-        msg += f"🔸 {a.date} — {a.subject} ({a.hours} ч.)\n"
+        msg += f"🔸 {a.date} — {a.subject} ({a.hours} ч.)
+"
         if a.note:
-            msg += f"   └ {a.note}\n"
+            msg += f" └ {a.note}
+"
     
     total = get_total_absences(user)
-    msg += f"\n📊 **Всего:** {total} ч."
+    msg += f"
+📊 **Всего:** {total} ч."
     
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
@@ -66,12 +71,16 @@ async def handle_abs_summary(event: events.CallbackQuery.Event, user: User):
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
     
-    msg = "📊 **Сводка по предметам:**\n\n"
+    msg = "📊 **Сводка по предметам:**
+
+"
     for subject, hours in summary.items():
-        msg += f"🔹 {subject}: {hours} ч.\n"
+        msg += f"🔹 {subject}: {hours} ч.
+"
     
     total = get_total_absences(user)
-    msg += f"\n**Итого:** {total} ч."
+    msg += f"
+**Итого:** {total} ч."
     
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
@@ -83,19 +92,25 @@ async def handle_abs_sync(event: events.CallbackQuery.Event, user: User):
     if not (user.surname and user.ej_group and user.birth):
         await event.answer(MESSAGES['ej']['no_data'], alert=True)
         return
-        
+    
     await event.answer(MESSAGES['abs']['syncing'])
+    logger.info(f"Syncing absences for user {user.chat_id} ({user.surname})")
+    
     marks = kbp_ej.get_marks(user.surname, user.ej_group, user.birth)
     if marks is None:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['invalid'], buttons=back_to_main())
         return
-        
+    
+    logger.info(f"Fetched {len(marks)} marks for user {user.chat_id}")
     new_abs = sync_absences_from_marks(user, marks)
+    
     if not new_abs:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['sync_no_new'], buttons=back_to_main())
     else:
+        logger.info(f"Added {len(new_abs)} new absences for user {user.chat_id}")
         msg = f"✅ Синхронизировано! Добавлено {len(new_abs)} новых пропусков."
         await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 async def handle_absence_text(event: events.NewMessage.Event) -> bool:
+    """Process text input in absences context. Currently placeholder."""
     return False
