@@ -21,7 +21,7 @@ async def text_dispatcher(event: events.NewMessage.Event):
         raise events.StopPropagation
     if await absences.handle_absence_text(event):
         raise events.StopPropagation
-    if await schedule.handle_rasp_search(event):
+    if await schedule.handle_set_entity(event):
         raise events.StopPropagation
-            if await schedule.handle_set_entity(event):
+    if await schedule.handle_rasp_search(event):
         raise events.StopPropagation
