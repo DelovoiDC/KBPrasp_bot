@@ -295,7 +295,7 @@ async def rasp_set_entity_prompt(event: events.CallbackQuery.Event, user: User):
     rasp_entity = user.rasp_entity
     if rasp_entity is not None:
         msg = MESSAGES['set_entity']['current_entity'].format(
-            rasp_entity.type.alias(), rasp_entity.name) + '\n' + msg
+                rasp_entity.type.alias(), rasp_entity.name) + '\n' + msg
 
     await client.send_message(event.chat_id, msg,
                               parse_mode='md', buttons=cancel_button())
