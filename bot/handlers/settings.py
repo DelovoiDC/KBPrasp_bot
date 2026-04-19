@@ -62,8 +62,7 @@ async def setting_view(event: events.CallbackQuery.Event, user: User):
 
     enabled = getattr(user, setting)
     status = MESSAGES['settings']['enabled'] if enabled else MESSAGES['settings']['disabled']
-    text = f"{info['label']}\n{state}"
-
+    text = f"{info['label']}\n{status}"
 
     await client.edit_message(
         event.chat_id, event.message_id, text,
@@ -89,7 +88,6 @@ async def toggle_setting(event: events.CallbackQuery.Event, user: User):
     info = SETTINGS_MAP[setting]
     status = MESSAGES['settings']['enabled'] if new_value else MESSAGES['settings']['disabled']
     text = f"{info['label']}\n{status}"
-
 
     await client.edit_message(
         event.chat_id, event.message_id, text,
