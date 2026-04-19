@@ -1,4 +1,4 @@
-\"\"\"Journal handlers — marks, average, EJ data input.\"\"\"
+"""Journal handlers — marks, average, EJ data input."""
 import logging
 from re import fullmatch
 from telethon import events
@@ -39,7 +39,7 @@ async def check_ej(user: User, surname: str, group, birth: str) -> list[Mark]:
 
 
 def format_marks(marks: list[Mark]) -> str:
-    \"\"\"Format marks for display.\"\"\"
+    """Format marks for display."""
     if not marks:
         return MESSAGES['ej']['no_marks']
 
