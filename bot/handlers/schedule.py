@@ -435,8 +435,7 @@ async def set_entity_command(event: events.NewMessage.Event, user: User):
         rasp_entity = user.rasp_entity
         if rasp_entity is not None:
             msg = MESSAGES['set_entity']['current_entity'].format(
-                rasp_entity.type.alias(), rasp_entity.name) + '
-' + msg
+                rasp_entity.type.alias(), rasp_entity.name) + '\n' + msg
 
         await client.send_message(event.chat_id, msg, parse_mode='md')
 
