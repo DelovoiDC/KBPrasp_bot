@@ -109,7 +109,7 @@ async def handle_ej_average(event: events.CallbackQuery.Event, user: User):
     msg = MESSAGES['ej']['average_header']
     for m in marks:
         if MESSAGES['ej']['total_average_keyword'] in m.name:
-            name_clean = m.name.strip().replace(\"**\", \"\")
+            name_clean = m.name.strip().replace("**", "")
             msg += MESSAGES['ej']['average_total'].format(name_clean, m.mark)
         else:
             msg += MESSAGES['ej']['average_item'].format(m.name, m.mark)
