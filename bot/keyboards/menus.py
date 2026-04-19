@@ -2,7 +2,7 @@
 from telethon import Button
 from ..config import MESSAGES
 
-# ── Main menu ─────────────────────────────────────────────────────────
+# ── Main menu ─────────────────────────────────────────────────────
 def main_menu():
     return [
         [Button.inline(MESSAGES['buttons']['menu']['rasp'], data="menu:rasp")],
@@ -13,7 +13,7 @@ def main_menu():
         [Button.inline(MESSAGES['buttons']['menu']['feedback'], data="menu:feedback")],
     ]
 
-# ── Schedule menu ─────────────────────────────────────────────────────
+# ── Schedule menu ───────────────────────────────────────────────
 def rasp_menu():
     return [
         [Button.inline(MESSAGES['buttons']['rasp']['my'], data="rasp:my")],
@@ -39,12 +39,11 @@ def rasp_entity_buttons(entities):
     buttons.append([Button.inline(MESSAGES['buttons']['back'], data="menu:rasp")])
     return buttons
 
-# ── EJ menu ───────────────────────────────────────────────────────────
+# ── EJ menu ─────────────────────────────────────────────────────────
 def ej_menu():
     return [
         [Button.inline(MESSAGES['buttons']['ej']['marks'], data="ej:marks")],
         [Button.inline(MESSAGES['buttons']['ej']['average'], data="ej:average")],
-        [Button.inline(MESSAGES['buttons']['ej']['delete'], data="ej:delete")],
         [Button.inline(MESSAGES['buttons']['back'], data="menu:main")],
     ]
 
@@ -60,7 +59,7 @@ def ej_confirm_delete():
         [Button.inline(MESSAGES['buttons']['ej']['cancel_delete'], data="ej:del_cancel")],
     ]
 
-# ── Absences menu ─────────────────────────────────────────────────────
+# ── Absences menu ───────────────────────────────────────────────
 def absences_menu():
     return [
         [Button.inline(MESSAGES['buttons']['abs']['view'], data="abs:view")],
@@ -69,17 +68,17 @@ def absences_menu():
         [Button.inline(MESSAGES['buttons']['back'], data="menu:main")],
     ]
 
-# ── Subscriptions menu ────────────────────────────────────────────────
+# ── Subscriptions menu ────────────────────────────────────────────
 def subs_menu(has_rasp=False, has_ej=False):
     return [
-        [Button.inline(MESSAGES['buttons']['subs']['unsub_rasp'] if has_rasp else MESSAGES['buttons']['subs']['sub_rasp'], 
+        [Button.inline(MESSAGES['buttons']['subs']['unsub_rasp'] if has_rasp else MESSAGES['buttons']['subs']['sub_rasp'],
                        data="subs:unsub_rasp" if has_rasp else "subs:sub_rasp")],
-        [Button.inline(MESSAGES['buttons']['subs']['unsub_ej'] if has_ej else MESSAGES['buttons']['subs']['sub_ej'], 
+        [Button.inline(MESSAGES['buttons']['subs']['unsub_ej'] if has_ej else MESSAGES['buttons']['subs']['sub_ej'],
                        data="subs:unsub_ej" if has_ej else "subs:sub_ej")],
         [Button.inline(MESSAGES['buttons']['back'], data="menu:main")],
     ]
 
-# ── Settings menu ─────────────────────────────────────────────────────
+# ── Settings menu ───────────────────────────────────────────────────
 def settings_menu():
     return [
         [Button.inline(MESSAGES['buttons']['settings']['show_timestamps'], data="setting:show_timestamps")],
