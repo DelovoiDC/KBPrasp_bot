@@ -49,6 +49,7 @@ class JournalParser:
                 "S_Code": s_code,
             }
             res = requests.post(self.AJAX_PAGE, data=data, headers={**HEADERS, **cookie}, timeout=15)
+            logger.warning("EJ login response: %r", res.text)
             return cookie if res.text == "good" else None
         except Exception:
             logger.exception("Journal login failed")
