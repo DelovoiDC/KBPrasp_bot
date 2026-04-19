@@ -11,10 +11,8 @@ from ..database import (
 from ..parsers.journal import JournalParser
 from ..keyboards.menus import absences_menu, back_to_main, cancel_button
 from .common import error_handler, Action, actions
-
 logger = logging.getLogger(__name__)
 kbp_ej = JournalParser()
-
 def _users_only(func):
     from functools import wraps
     @wraps(func)
@@ -24,7 +22,6 @@ def _users_only(func):
             return
         return await func(event, user, *args, **kwargs)
     return wrapper
-
 @client.on(events.CallbackQuery(pattern=r'^menu:absences$'))
 @error_handler
 @with_user
@@ -32,7 +29,6 @@ def _users_only(func):
 async def handle_absences_menu(event: events.CallbackQuery.Event, user: User):
     await event.answer()
     await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['menu'], buttons=absences_menu())
-
 @client.on(events.CallbackQuery(pattern=r'^abs:view$'))
 @error_handler
 @with_user
@@ -43,15 +39,14 @@ async def handle_abs_view(event: events.CallbackQuery.Event, user: User):
     if not absences:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
-    msg = "📋 **Ваши пропуски (н-ки):**\n\n"
+    msg = MESSAGES['abs']['view_header']
     for a in absences:
-        msg += f"🔸 {a.date} — {a.subject} ({a.hours} ч.)\n"
+        msg += MESSAGES['abs']['view_item'].format(a.date, a.subject, a.hours)
         if a.note:
-            msg += f" └ {a.note}\n"
+            msg += MESSAGES['abs']['view_note'].format(a.note)
     total = get_total_absences(user)
-    msg += f"\n📊 **Всего:** {total} ч."
+    msg += MESSAGES['abs']['view_total'].format(total)
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
-
 @client.on(events.CallbackQuery(pattern=r'^abs:summary$'))
 @error_handler
 @with_user
@@ -62,13 +57,12 @@ async def handle_abs_summary(event: events.CallbackQuery.Event, user: User):
     if not summary:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
-    msg = "📊 **Сводка по предметам:**\n\n"
+    msg = MESSAGES['abs']['summary_header']
     for subject, hours in summary.items():
-        msg += f"🔹 {subject}: {hours} ч.\n"
+        msg += MESSAGES['abs']['summary_item'].format(subject, hours)
     total = get_total_absences(user)
-    msg += f"\n**Итого:** {total} ч."
+    msg += MESSAGES['abs']['summary_total'].format(total)
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
-
 @client.on(events.CallbackQuery(pattern=r'^abs:sync$'))
 @error_handler
 @with_user
@@ -91,7 +85,6 @@ async def handle_abs_sync(event: events.CallbackQuery.Event, user: User):
         logger.info(f"Added {len(new_abs)} new absences for user {user.chat_id}")
         msg = MESSAGES['abs']['sync_success'].format(len(new_abs))
         await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
-
 async def handle_absence_text(event: events.NewMessage.Event) -> bool:
     """Process text input in absences context."""
     return False
