@@ -1,9 +1,7 @@
-"""Journal handlers — marks, average, EJ data input, delete."""
+"""Journal handlers — marks, average, EJ data input."""
 import logging
-from itertools import zip_longest
 from re import fullmatch
 from telethon import events
-
 from ..client import client
 from ..config import MESSAGES
 from ..database import (
@@ -11,22 +9,23 @@ from ..database import (
     add_marks, get_marks, get_average_data, replace_average_data,
 )
 from ..parsers.journal import JournalParser
-from ..keyboards.menus import ej_menu, ej_privacy_buttons, ej_confirm_delete, back_to_main, cancel_button
+from ..keyboards.menus import ej_menu, back_to_main, cancel_button
 from .common import (
     error_handler, common_translit, Action, actions,
-    MessagePane, MessagePaneDirection, TextMessageContent,
-    MessageContentConstraint, ModifierFlag,
 )
 
 logger = logging.getLogger(__name__)
 kbp_ej = JournalParser()
+
+ej_data_buffer = {}
 
 def _users_only(func):
     from functools import wraps
     @wraps(func)
     async def wrapper(event, user: User, *args, **kwargs):
         if user.status == Status.GROUP:
-            return await client.send_message(event.chat_id, MESSAGES['placeholder'])
+            await client.send_message(event.chat_id, MESSAGES['ej']['personal_only'])
+            return
         return await func(event, user, *args, **kwargs)
     return wrapper
 
@@ -34,197 +33,78 @@ async def check_ej(user: User, surname: str, group, birth: str) -> list[Mark]:
     marks = kbp_ej.get_marks(surname, group, birth)
     if marks is None:
         raise ValueError('Invalid ej data')
-    old_marks = get_marks(user)
-    new_marks = list(set(marks).difference(old_marks))
-    add_marks(user, new_marks)
-    return new_marks
+    return marks
 
-def format_marks(marks: list[Mark]) -> str:
-    message = MessagePane(MessagePaneDirection.VERTICAL)
-    for mark in marks:
-        mark_pane = MessagePane(MessagePaneDirection.HORIZONTAL, size=25)
-        mark_pane.add(TextMessageContent('{}.{}'.format(mark.day, mark.month)))
-        mark_pane.add(TextMessageContent(mark.name, MessageContentConstraint.FILL))
-        mark_pane.add(TextMessageContent(mark.mark))
-        message.add(mark_pane)
-        
-        title_pane = MessagePane(MessagePaneDirection.HORIZONTAL, size=25)
-        title_pane.add(TextMessageContent(mark.title, MessageContentConstraint.FILL))
-        message.add(title_pane)
-        message.add(TextMessageContent(''))
-    return message.render()
+@client.on(events.CallbackQuery(pattern=r'^menu:ej$'))
+@error_handler
+@with_user
+@_users_only
+async def handle_ej_menu(event: events.CallbackQuery.Event, user: User):
+    await event.answer()
+    if not (user.surname and user.ej_group and user.birth):
+        await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['no_data'], buttons=back_to_main())
+        return
+    await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['menu'], buttons=ej_menu())
 
-def format_average(marks: list[Mark], extended_info: bool = False, average_data: list[Mark] | None = None) -> str:
-    if average_data is None:
-        average_data = []
-    message = MessagePane(MessagePaneDirection.VERTICAL)
-    title_pane = MessagePane(MessagePaneDirection.HORIZONTAL, size=23)
-    title_pane.add(TextMessageContent(MESSAGES['average']['title'], MessageContentConstraint.FILL, ModifierFlag.BOLD))
-    message.add(title_pane)
+@client.on(events.CallbackQuery(pattern=r'^ej:marks$'))
+@error_handler
+@with_user
+@_users_only
+async def handle_ej_marks(event: events.CallbackQuery.Event, user: User):
+    await event.answer(MESSAGES['ej']['fetching'])
+    marks = kbp_ej.get_marks(user.surname, user.ej_group, user.birth)
+    
+    if not marks:
+        await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['no_marks'], buttons=back_to_main())
+        return
 
-    for mark, last_mark in zip_longest(marks, average_data):
-        mark_pane = MessagePane(MessagePaneDirection.HORIZONTAL, size=25)
-        mark_pane.add(TextMessageContent(mark.name))
-        mark_pane.add(TextMessageContent('', MessageContentConstraint.FILL))
-        
-        mark_text = mark.mark
-        mark_val = float(mark.mark.replace('-', '0'))
-        
-        if extended_info:
-            if mark_val > 7: color = '🟢'
-            elif mark_val > 5: color = '🟡'
-            elif mark_val > 3: color = '🟠'
-            else: color = '🔴'
-            mark_text += '⠀' + color
+    # Group by subject
+    subjects = {}
+    for m in marks:
+        if m.name not in subjects:
+            subjects[m.name] = []
+        subjects[m.name].append(m)
 
-        if last_mark is not None:
-            last_val = float(last_mark.mark.replace('-', '0'))
-            if mark_val < last_val: mark_text += '📉'
-            elif mark_val > last_val: mark_text += '📈'
-            else: mark_text += '⠀'
+    msg = "📊 **Ваши оценки (все):**\n\n"
+    for subject, s_marks in subjects.items():
+        msg += f"📘 **{subject}**\n"
+        marks_str = ", ".join([f"`{m.mark}` ({m.day}.{m.month})" for m in s_marks])
+        msg += f"└ {marks_str}\n\n"
+
+    if len(msg) > 4000:
+        parts = [msg[i:i+4000] for i in range(0, len(msg), 4000)]
+        for part in parts[:-1]:
+            await client.send_message(event.chat_id, part)
+        await client.edit_message(event.chat_id, event.message_id, parts[-1], buttons=back_to_main())
+    else:
+        await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
+
+@client.on(events.CallbackQuery(pattern=r'^ej:average$'))
+@error_handler
+@with_user
+@_users_only
+async def handle_ej_average(event: events.CallbackQuery.Event, user: User):
+    await event.answer(MESSAGES['ej']['fetching'])
+    marks = kbp_ej.get_average(user.surname, user.ej_group, user.birth)
+    
+    if not marks:
+        await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['no_marks'], buttons=back_to_main())
+        return
+
+    msg = "📈 **Средние баллы:**\n\n"
+    for m in marks:
+        if "Общий" in m.name:
+            name_clean = m.name.strip().replace("**", "")
+            msg += f"\n🏆 **{name_clean}**: `{m.mark}`"
         else:
-            mark_text += '⠀❗️' if mark_val < 3 else '⠀⠀'
+            msg += f"🔹 {m.name}: `{m.mark}`\n"
 
-        mark_pane.add(TextMessageContent(mark_text, MessageContentConstraint.FILL))
-        message.add(mark_pane)
-
-    text = ''
-    for line in message.render().split('
-'):
-        text += line.rstrip('⠀') + '
-'
-    return text
-
-@client.on(events.CallbackQuery(data='menu:ej'))
-@error_handler
-async def ej_menu_callback(event: events.CallbackQuery.Event):
-    await event.answer()
-    await client.edit_message(event.chat_id, event.message_id, "📖 **Электронный журнал**
-Выберите действие:", parse_mode='md', buttons=ej_menu())
-
-@client.on(events.CallbackQuery(data='ej:marks'))
-@error_handler
-@with_user
-@_users_only
-async def ej_marks_callback(event: events.CallbackQuery.Event, user: User):
-    await event.answer()
-    login = {'surname': user.surname, 'group': user.ej_group, 'birth': user.birth}
-    if all(login.values()):
-        msg = await client.send_message(event.chat_id, MESSAGES['ej']['pending'])
-        marks = await check_ej(user, login['surname'], login['group'], login['birth'])
-        if not marks:
-            await msg.edit(MESSAGES['ej']['no_marks'])
-            return
-        await msg.edit(format_marks(marks))
-    else:
-        return await client.send_message(event.chat_id, MESSAGES['ej']['privacy'], buttons=ej_privacy_buttons())
-
-@client.on(events.NewMessage(pattern=r'^/ej$'))
-@error_handler
-@with_user
-@_users_only
-async def ej_command(event: events.NewMessage.Event, user: User):
-    login = {'surname': user.surname, 'group': user.ej_group, 'birth': user.birth}
-    if all(login.values()):
-        msg = await client.send_message(event.chat_id, MESSAGES['ej']['pending'])
-        marks = await check_ej(user, login['surname'], login['group'], login['birth'])
-        if not marks:
-            await msg.edit(MESSAGES['ej']['no_marks'])
-            return
-        await msg.edit(format_marks(marks))
-    else:
-        return await client.send_message(event.chat_id, MESSAGES['ej']['privacy'], buttons=ej_privacy_buttons())
-
-ej_data_buffer: dict[int, dict[str, str]] = {}
-
-@client.on(events.CallbackQuery(data='ej:privacy_yes'))
-@error_handler
-async def ej_privacy_yes(event: events.CallbackQuery.Event):
-    await event.answer()
-    actions[event.chat_id] = Action.EJ_SURNAME
-    await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['enter_data'], buttons=cancel_button())
-    await client.send_message(event.chat_id, MESSAGES['ej']['enter_surname'])
-    ej_data_buffer[event.chat_id] = {}
-
-@client.on(events.CallbackQuery(data='ej:privacy_no'))
-@error_handler
-async def ej_privacy_no(event: events.CallbackQuery.Event):
-    await event.answer()
-    actions.pop(event.chat_id, None)
-    await client.edit_message(event.chat_id, event.message_id, MESSAGES['cancel'])
-
-@client.on(events.CallbackQuery(data='ej:average'))
-@error_handler
-@with_user
-@_users_only
-async def ej_average_callback(event: events.CallbackQuery.Event, user: User):
-    await event.answer()
-    login = {'surname': user.surname, 'group': user.ej_group, 'birth': user.birth}
-    if not all(login.values()):
-        await client.send_message(event.chat_id, MESSAGES['average']['no_data'], buttons=back_to_main())
-        return
-    msg = await client.send_message(event.chat_id, MESSAGES['average']['pending'])
-    average = kbp_ej.get_average(login['surname'], login['group'], login['birth'])
-    text = format_average(average, user.show_extended_info, get_average_data(user))
-    await msg.edit(text)
-    replace_average_data(user, average)
-
-@client.on(events.NewMessage(pattern=r'^/average$'))
-@error_handler
-@with_user
-@_users_only
-async def average_command(event: events.NewMessage.Event, user: User):
-    login = {'surname': user.surname, 'group': user.ej_group, 'birth': user.birth}
-    if not all(login.values()):
-        await client.send_message(event.chat_id, MESSAGES['average']['no_data'])
-        return
-    msg = await client.send_message(event.chat_id, MESSAGES['average']['pending'])
-    average = kbp_ej.get_average(login['surname'], login['group'], login['birth'])
-    text = format_average(average, user.show_extended_info, get_average_data(user))
-    await msg.edit(text)
-    replace_average_data(user, average)
-
-@client.on(events.CallbackQuery(data='ej:delete'))
-@error_handler
-@with_user
-@_users_only
-async def ej_delete_prompt(event: events.CallbackQuery.Event, user: User):
-    await event.answer()
-    if user.surname and user.ej_group and user.birth:
-        await client.edit_message(event.chat_id, event.message_id, MESSAGES['del_ej']['sure'], buttons=ej_confirm_delete())
-    else:
-        await client.edit_message(event.chat_id, event.message_id, MESSAGES['del_ej']['no_data'], buttons=back_to_main())
-
-@client.on(events.CallbackQuery(data='ej:del_confirm'))
-@error_handler
-@with_user
-async def ej_del_confirm(event: events.CallbackQuery.Event, user: User):
-    await event.answer()
-    user.surname = None
-    user.ej_group = None
-    user.birth = None
-    user.ej_sub = False
-    await client.edit_message(event.chat_id, event.message_id, MESSAGES['del_ej']['success'], buttons=back_to_main())
-
-@client.on(events.CallbackQuery(data='ej:del_cancel'))
-@error_handler
-async def ej_del_cancel(event: events.CallbackQuery.Event):
-    await event.answer()
-    await client.edit_message(event.chat_id, event.message_id, MESSAGES['cancel'], buttons=back_to_main())
-
-@client.on(events.NewMessage(pattern=r'^/del_ej$'))
-@error_handler
-@with_user
-@_users_only
-async def del_ej_command(event: events.NewMessage.Event, user: User):
-    if user.surname and user.ej_group and user.birth:
-        await client.send_message(event.chat_id, MESSAGES['del_ej']['sure'], buttons=ej_confirm_delete())
-    else:
-        await client.send_message(event.chat_id, MESSAGES['del_ej']['no_data'])
+    await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 async def handle_ej_text(event: events.NewMessage.Event) -> bool:
     if event.chat_id not in actions:
         return False
+    
     action = actions[event.chat_id]
     
     if action == Action.EJ_SURNAME:
@@ -233,20 +113,20 @@ async def handle_ej_text(event: events.NewMessage.Event) -> bool:
         await client.send_message(event.chat_id, MESSAGES['ej']['enter_group'])
         actions[event.chat_id] = Action.EJ_GROUP
         return True
-        
+    
     elif action == Action.EJ_GROUP:
         group = common_translit(event.message.text).upper()
         ej_data_buffer[event.chat_id]['group'] = group
         await client.send_message(event.chat_id, MESSAGES['ej']['enter_birth'])
         actions[event.chat_id] = Action.EJ_BIRTHDAY
         return True
-        
+    
     elif action == Action.EJ_BIRTHDAY:
         birth = event.message.text.replace('-', '.').replace('/', '.')
         if not fullmatch(r'[0-3][0-9]\.[0-1][0-9]\.[1-2][09][06-9][0-9]', birth):
             await client.send_message(event.chat_id, MESSAGES['ej']['birth_invalid'])
             return True
-            
+        
         ej_data_buffer[event.chat_id]['birth'] = birth
         msg = await client.send_message(event.chat_id, MESSAGES['ej']['checking'])
         
@@ -262,5 +142,5 @@ async def handle_ej_text(event: events.NewMessage.Event) -> bool:
         except ValueError:
             await msg.edit(MESSAGES['ej']['invalid'])
         return True
-        
+    
     return False
