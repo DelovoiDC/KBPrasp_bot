@@ -165,10 +165,8 @@ def get_date_rasp(rasp: dict, entity: RaspEntity, date: datetime, show_timestamp
     message.prepend(date_pane)
     
     text = ''
-    for line in message.render().split('
-'):
-        text += line.rstrip('⠀') + '
-'
+    for line in message.render().split('\n'):
+        text += line.rstrip('⠀') + '\n'
     return text
 
 
