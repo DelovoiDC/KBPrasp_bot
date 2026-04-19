@@ -178,7 +178,10 @@
     "average_total": "\
 🏆 **{}**: `{}`",
     "average_item": "🔹 {}: `{}`\
-"
+",
+    "total_average_keyword": "Общий",
+    "mark_format": "`{}` ({}.{})",
+    "marks_separator": ", "
   },
   "abs": {
     "menu": "❌ **Пропуски (н-ки)**\
