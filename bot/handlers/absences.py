@@ -43,16 +43,13 @@ async def handle_abs_view(event: events.CallbackQuery.Event, user: User):
     if not absences:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
-    
     msg = "📋 **Ваши пропуски (н-ки):**\n\n"
     for a in absences:
         msg += f"🔸 {a.date} — {a.subject} ({a.hours} ч.)\n"
         if a.note:
             msg += f" └ {a.note}\n"
-    
     total = get_total_absences(user)
     msg += f"\n📊 **Всего:** {total} ч."
-    
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 @client.on(events.CallbackQuery(pattern=r'^abs:summary$'))
@@ -65,14 +62,11 @@ async def handle_abs_summary(event: events.CallbackQuery.Event, user: User):
     if not summary:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
-    
     msg = "📊 **Сводка по предметам:**\n\n"
     for subject, hours in summary.items():
         msg += f"🔹 {subject}: {hours} ч.\n"
-    
     total = get_total_absences(user)
     msg += f"\n**Итого:** {total} ч."
-    
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 @client.on(events.CallbackQuery(pattern=r'^abs:sync$'))
@@ -83,23 +77,19 @@ async def handle_abs_sync(event: events.CallbackQuery.Event, user: User):
     if not (user.surname and user.ej_group and user.birth):
         await event.answer(MESSAGES['ej']['no_data'], alert=True)
         return
-    
     await event.answer(MESSAGES['abs']['syncing'])
     logger.info(f"Syncing absences for user {user.chat_id} ({user.surname})")
-    
     marks = kbp_ej.get_marks(user.surname, user.ej_group, user.birth)
     if marks is None:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['invalid'], buttons=back_to_main())
         return
-    
     logger.info(f"Fetched {len(marks)} marks for user {user.chat_id}")
     new_abs = sync_absences_from_marks(user, marks)
-    
     if not new_abs:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['sync_no_new'], buttons=back_to_main())
     else:
         logger.info(f"Added {len(new_abs)} new absences for user {user.chat_id}")
-        msg = f"✅ Синхронизировано! Добавлено {len(new_abs)} новых пропусков."
+        msg = MESSAGES['abs']['sync_success'].format(len(new_abs))
         await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 async def handle_absence_text(event: events.NewMessage.Event) -> bool:
