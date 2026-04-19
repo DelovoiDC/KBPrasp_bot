@@ -16,7 +16,6 @@ from .common import (
 
 logger = logging.getLogger(__name__)
 kbp_ej = JournalParser()
-
 ej_data_buffer = {}
 
 def _users_only(func):
@@ -34,6 +33,25 @@ async def check_ej(user: User, surname: str, group, birth: str) -> list[Mark]:
     if marks is None:
         raise ValueError('Invalid ej data')
     return marks
+
+def format_marks(marks: list[Mark]) -> str:
+    """Format marks for display."""
+    if not marks:
+        return MESSAGES['ej']['no_marks']
+    
+    # Group by subject
+    subjects = {}
+    for m in marks:
+        if m.name not in subjects:
+            subjects[m.name] = []
+        subjects[m.name].append(m)
+        
+    msg = "📊 **Ваши оценки (все):**\n\n"
+    for subject, s_marks in subjects.items():
+        msg += f"📘 **{subject}**\n"
+        marks_str = ", ".join([f"`{m.mark}` ({m.day}.{m.month})" for m in s_marks])
+        msg += f"└ {marks_str}\n\n"
+    return msg
 
 @client.on(events.CallbackQuery(pattern=r'^menu:ej$'))
 @error_handler
@@ -57,20 +75,9 @@ async def handle_ej_marks(event: events.CallbackQuery.Event, user: User):
     if not marks:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['no_marks'], buttons=back_to_main())
         return
-
-    # Group by subject
-    subjects = {}
-    for m in marks:
-        if m.name not in subjects:
-            subjects[m.name] = []
-        subjects[m.name].append(m)
-
-    msg = "📊 **Ваши оценки (все):**\n\n"
-    for subject, s_marks in subjects.items():
-        msg += f"📘 **{subject}**\n"
-        marks_str = ", ".join([f"`{m.mark}` ({m.day}.{m.month})" for m in s_marks])
-        msg += f"└ {marks_str}\n\n"
-
+        
+    msg = format_marks(marks)
+    
     if len(msg) > 4000:
         parts = [msg[i:i+4000] for i in range(0, len(msg), 4000)]
         for part in parts[:-1]:
@@ -90,7 +97,6 @@ async def handle_ej_average(event: events.CallbackQuery.Event, user: User):
     if not marks:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['no_marks'], buttons=back_to_main())
         return
-
     msg = "📈 **Средние баллы:**\n\n"
     for m in marks:
         if "Общий" in m.name:
@@ -98,7 +104,6 @@ async def handle_ej_average(event: events.CallbackQuery.Event, user: User):
             msg += f"\n🏆 **{name_clean}**: `{m.mark}`"
         else:
             msg += f"🔹 {m.name}: `{m.mark}`\n"
-
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 async def handle_ej_text(event: events.NewMessage.Event) -> bool:
