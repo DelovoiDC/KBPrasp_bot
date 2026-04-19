@@ -31,20 +31,35 @@ class JournalParser:
     JOURNAL_PAGE = "http://ej.kbp.by/templates/parent_journal.php"
     LOGOUT_PAGE = "http://ej.kbp.by/index.php?logout"
 
+    def _get_group_id(self, root, group_name: str) -> str | None:
+        """Resolve group name (e.g. 'Т-491') to numeric ID from the select element."""
+        for sel in root.cssselect("select[name='group_id']"):
+            for opt in sel.cssselect("option"):
+                if opt.text_content().strip().upper() == group_name.strip().upper():
+                    return opt.get("value")
+        return None
+
     def _login(self, surname: str, group, birth: str) -> dict[str, str] | None:
         try:
             res = requests.get(self.LOGIN_PAGE, headers=HEADERS, timeout=15)
             cookie = {"Cookie": res.headers["Set-Cookie"].split(";")[0]}
-            s_code = (
-                html.parse(BytesIO(res.content))
-                .getroot()
-                .get_element_by_id("S_Code")
-                .value
-            )
+            root = html.parse(BytesIO(res.content), parser=html.HTMLParser(encoding="utf-8")).getroot()
+            s_code = root.get_element_by_id("S_Code").value
+
+            # Resolve group name to numeric ID if needed
+            group_id = group
+            if not str(group).isdigit():
+                resolved = self._get_group_id(root, str(group))
+                if resolved is None:
+                    logger.warning("EJ group not found in list: %r", group)
+                    return None
+                group_id = resolved
+                logger.info("EJ resolved group %r -> id %r", group, group_id)
+
             data = {
                 "action": "login_parent",
                 "student_name": surname,
-                "group_id": group,
+                "group_id": group_id,
                 "birth_day": birth,
                 "S_Code": s_code,
             }
