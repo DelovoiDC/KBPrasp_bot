@@ -97,5 +97,5 @@ async def handle_abs_sync(event: events.CallbackQuery.Event, user: User):
         msg = f"✅ Синхронизировано! Добавлено {len(new_abs)} новых пропусков."
         await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
-async def handle_abs_text(event: events.NewMessage.Event) -> bool:
+async def handle_absence_text(event: events.NewMessage.Event) -> bool:
     return False
