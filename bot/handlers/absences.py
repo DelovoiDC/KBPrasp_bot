@@ -44,19 +44,14 @@ async def handle_abs_view(event: events.CallbackQuery.Event, user: User):
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
     
-    msg = "📋 **Ваши пропуски (н-ки):**
-
-"
+    msg = "📋 **Ваши пропуски (н-ки):**\n\n"
     for a in absences:
-        msg += f"🔸 {a.date} — {a.subject} ({a.hours} ч.)
-"
+        msg += f"🔸 {a.date} — {a.subject} ({a.hours} ч.)\n"
         if a.note:
-            msg += f" └ {a.note}
-"
+            msg += f" └ {a.note}\n"
     
     total = get_total_absences(user)
-    msg += f"
-📊 **Всего:** {total} ч."
+    msg += f"\n📊 **Всего:** {total} ч."
     
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
@@ -71,16 +66,12 @@ async def handle_abs_summary(event: events.CallbackQuery.Event, user: User):
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['abs']['no_data'], buttons=back_to_main())
         return
     
-    msg = "📊 **Сводка по предметам:**
-
-"
+    msg = "📊 **Сводка по предметам:**\n\n"
     for subject, hours in summary.items():
-        msg += f"🔹 {subject}: {hours} ч.
-"
+        msg += f"🔹 {subject}: {hours} ч.\n"
     
     total = get_total_absences(user)
-    msg += f"
-**Итого:** {total} ч."
+    msg += f"\n**Итого:** {total} ч."
     
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
@@ -112,5 +103,5 @@ async def handle_abs_sync(event: events.CallbackQuery.Event, user: User):
         await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 async def handle_absence_text(event: events.NewMessage.Event) -> bool:
-    """Process text input in absences context. Currently placeholder."""
+    """Process text input in absences context."""
     return False
