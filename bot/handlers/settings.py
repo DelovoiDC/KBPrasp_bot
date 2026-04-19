@@ -88,7 +88,7 @@ async def toggle_setting(event: events.CallbackQuery.Event, user: User):
 
     info = SETTINGS_MAP[setting]
     status = MESSAGES['settings']['enabled'] if new_value else MESSAGES['settings']['disabled']
-    text = f"{info['label']}\n{status}""
+    text = f"{info['label']}\n{status}"
 
 
     await client.edit_message(

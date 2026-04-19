@@ -1,4 +1,4 @@
-                                                                    """Admin handlers — broadcast messaging."""
+"""Admin handlers — broadcast messaging."""
 from telethon import events
 
 from ..client import client
