@@ -1,4 +1,4 @@
-\"\"\"Journal handlers — marks, average, EJ data input.\"\"\"
+"""Journal handlers — marks, average, EJ data input."""
 import logging
 from re import fullmatch
 from telethon import events
@@ -36,7 +36,7 @@ async def check_ej(user: User, surname: str, group, birth: str) -> list[Mark]:
     return marks
 
 def format_marks(marks: list[Mark]) -> str:
-    \"\"\"Format marks for display.\"\"\"
+    """Format marks for display."""
     if not marks:
         return MESSAGES['ej']['no_marks']
     
@@ -99,7 +99,7 @@ async def handle_ej_average(event: events.CallbackQuery.Event, user: User):
     msg = MESSAGES['ej']['average_header']
     for m in marks:
         if MESSAGES['ej']['total_average_keyword'] in m.name:
-            name_clean = m.name.strip().replace(\"**\", \"\")
+            name_clean = m.name.strip().replace("**", "")
             msg += MESSAGES['ej']['average_total'].format(name_clean, m.mark)
         else:
             msg += MESSAGES['ej']['average_item'].format(m.name, m.mark)
