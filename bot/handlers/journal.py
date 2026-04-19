@@ -138,7 +138,7 @@ async def handle_ej_text(event: events.NewMessage.Event) -> bool:
         
     elif action == Action.EJ_BIRTHDAY:
         birth = event.message.text.strip().replace('-', '.').replace('/', '.')
-        if not fullmatch(r'[0-3][0-9]\.[0-1][0-9]\.[1-2][09][06-9][0-9]', birth):
+        if not fullmatch(r'\d{2}\.\d{2}\.\d{4}', birth):
             await client.send_message(event.chat_id, MESSAGES['ej']['birth_invalid'], buttons=cancel_button())
             return True
             
