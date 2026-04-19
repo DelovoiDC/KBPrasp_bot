@@ -38,8 +38,22 @@ async def check_ej(user: User, surname: str, group, birth: str) -> list[Mark]:
     return marks
 
 
+def _mark_emoji(mark_str: str) -> str:
+    """Return color emoji based on numeric mark value."""
+    try:
+        val = float(mark_str.strip())
+        if val >= 7:
+            return '🟢'
+        elif val >= 3:
+            return '🟡'
+        else:
+            return '🔴'
+    except ValueError:
+        return '⚪'
+
+
 def format_marks(marks: list[Mark]) -> str:
-    """Format marks for display."""
+    """Format marks for display with color-coded emojis."""
     if not marks:
         return MESSAGES['ej']['no_marks']
 
@@ -49,14 +63,16 @@ def format_marks(marks: list[Mark]) -> str:
             subjects[m.name] = []
         subjects[m.name].append(m)
 
-    msg = MESSAGES['ej']['marks_header']
+    msg = '📊 **Ваши оценки:**\n'
     for subject, s_marks in subjects.items():
-        msg += MESSAGES['ej']['marks_subject'].format(subject)
-        marks_str = MESSAGES['ej']['marks_separator'].join([
-            MESSAGES['ej']['mark_format'].format(m.mark, m.day, m.month)
-            for m in s_marks
-        ])
-        msg += MESSAGES['ej']['marks_item'].format(marks_str)
+        msg += f'\n**{subject}**\n'
+        for m in s_marks:
+            parts = m.mark.strip().split()
+            colored = ' '.join(
+                f'{_mark_emoji(p)}{p}' if p not in ('н', 'зч') else ('⬜н' if p == 'н' else '✅зч')
+                for p in parts
+            )
+            msg += f'  `{m.day}.{m.month}` — {colored}\n'
     return msg
 
 
@@ -84,7 +100,7 @@ async def handle_ej_marks(event: events.CallbackQuery.Event, user: User):
     if not marks:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['no_marks'], buttons=back_to_main())
         return
-        
+
     msg = format_marks(marks)
     if len(msg) > 4000:
         parts = [msg[i:i+4000] for i in range(0, len(msg), 4000)]
@@ -105,46 +121,51 @@ async def handle_ej_average(event: events.CallbackQuery.Event, user: User):
     if not marks:
         await client.edit_message(event.chat_id, event.message_id, MESSAGES['ej']['no_marks'], buttons=back_to_main())
         return
-        
-    msg = MESSAGES['ej']['average_header']
+
+    msg = '📈 **Средние баллы:**\n'
     for m in marks:
         if MESSAGES['ej']['total_average_keyword'] in m.name:
-            name_clean = m.name.strip().replace("**", "")
-            msg += MESSAGES['ej']['average_total'].format(name_clean, m.mark)
+            name_clean = m.name.strip().replace('**', '')
+            msg += f'\n🏆 **{name_clean}**: `{m.mark}`'
         else:
-            msg += MESSAGES['ej']['average_item'].format(m.name, m.mark)
+            try:
+                val = float(m.mark)
+                emoji = '🟢' if val >= 7 else ('🟡' if val >= 3 else '🔴')
+            except ValueError:
+                emoji = '⚪'
+            msg += f'{emoji} {m.name}: `{m.mark}`\n'
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
 
 
 async def handle_ej_text(event: events.NewMessage.Event) -> bool:
     if event.chat_id not in actions:
         return False
-        
+
     action = actions[event.chat_id]
-    
+
     if action == Action.EJ_SURNAME:
         ej_data_buffer[event.chat_id] = ej_data_buffer.get(event.chat_id, {})
         ej_data_buffer[event.chat_id]['surname'] = event.message.text.strip()
         await client.send_message(event.chat_id, MESSAGES['ej']['enter_group'], buttons=cancel_button())
         actions[event.chat_id] = Action.EJ_GROUP
         return True
-        
+
     elif action == Action.EJ_GROUP:
         group = common_translit(event.message.text).upper().strip()
         ej_data_buffer[event.chat_id]['group'] = group
         await client.send_message(event.chat_id, MESSAGES['ej']['enter_birth'], buttons=cancel_button())
         actions[event.chat_id] = Action.EJ_BIRTHDAY
         return True
-        
+
     elif action == Action.EJ_BIRTHDAY:
         birth = event.message.text.strip().replace('-', '.').replace('/', '.')
         if not fullmatch(r'\d{2}\.\d{2}\.\d{4}', birth):
             await client.send_message(event.chat_id, MESSAGES['ej']['birth_invalid'], buttons=cancel_button())
             return True
-            
+
         ej_data_buffer[event.chat_id]['birth'] = birth
         msg = await client.send_message(event.chat_id, MESSAGES['ej']['checking'])
-        
+
         try:
             actions.pop(event.chat_id)
             data = ej_data_buffer.pop(event.chat_id)
@@ -159,5 +180,5 @@ async def handle_ej_text(event: events.NewMessage.Event) -> bool:
             actions[event.chat_id] = Action.EJ_SURNAME
             await client.send_message(event.chat_id, MESSAGES['ej']['enter_surname'], buttons=cancel_button())
         return True
-        
+
     return False
