@@ -2,7 +2,7 @@
 import logging
 from telethon import events
 from ..client import client
-from ..config import MESSAGES
+from ..config import MESSAGES, FEEDBACK_CHANNEL_ID
 from ..database import with_user, User, Status
 from ..keyboards.menus import (
     main_menu, back_to_main, cancel_button, feedback_confirm,
@@ -97,13 +97,22 @@ async def feedback_send(event: events.CallbackQuery.Event):
         parse_mode='md',
         buttons=back_to_main()
     )
-    
+
     text = feedback_buffer.pop(event.chat_id)
     sender = await event.get_sender()
     user_link = f'@{sender.username}' if sender.username else f'[{sender.first_name}](tg://user?id={sender.id})'
-    
-    # Log feedback to server instead of channel
-    logger.info(f"!!! FEEDBACK !!! From {user_link} (ID: {event.chat_id}):\n{text}")
+
+    feedback_msg = (
+        "📝 **Новый отзыв**\n"
+        f"От: {user_link}\n"
+        f"ID: `{event.chat_id}`\n\n"
+        f"{text}"
+    )
+
+    try:
+        await client.send_message(FEEDBACK_CHANNEL_ID, feedback_msg, parse_mode='md')
+    except Exception:
+        logger.error("Failed to send feedback to channel", exc_info=True)
 
 @client.on(events.CallbackQuery(data='feedback:cancel'))
 @error_handler
@@ -123,7 +132,7 @@ async def handle_feedback_text(event: events.NewMessage.Event) -> bool:
     """Process feedback text input. Returns True if handled."""
     if event.chat_id not in actions or actions[event.chat_id] != Action.FEEDBACK:
         return False
-    
+
     feedback_buffer[event.chat_id] = event.message.text
     await client.send_message(
         event.chat_id,
