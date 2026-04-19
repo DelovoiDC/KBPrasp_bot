@@ -58,13 +58,15 @@ class RaspEntityType(Enum):
 
 class RaspEntity:
     __slots__ = ("id", "type", "name")
+
     def __init__(self, id: int, type: RaspEntityType, name: str):
         self.id = id
         self.type = type
         self.name = name
 
     def __eq__(self, other):
-        if not isinstance(other, RaspEntity): return NotImplemented
+        if not isinstance(other, RaspEntity):
+            return NotImplemented
         return self.id == other.id and self.type == other.type and self.name == other.name
 
     def __hash__(self):
@@ -75,6 +77,7 @@ class RaspEntity:
 
 class Mark:
     __slots__ = ("mark", "name", "month", "day", "title")
+
     def __init__(self, mark: str = "", name: str = "", month: str = "", day: str = "", title: str = ""):
         self.mark = mark
         self.name = name
@@ -86,13 +89,14 @@ class Mark:
         return hash((self.mark, self.name, self.month, self.day, self.title))
 
     def __eq__(self, other):
-        if not isinstance(other, Mark): return NotImplemented
-        return (self.mark == other.mark and self.name == other.name and self.month == other.month and 
-                self.day == other.day and self.title == other.title)
+        if not isinstance(other, Mark):
+            return NotImplemented
+        return (self.mark == other.mark and self.name == other.name and self.month == other.month and self.day == other.day and self.title == other.title)
 
 class Absence:
     """Single absence record (н-ка)."""
     __slots__ = ("subject", "date", "hours", "note")
+
     def __init__(self, subject: str = "", date: str = "", hours: int = 1, note: str = ""):
         self.subject = subject
         self.date = date
@@ -100,7 +104,8 @@ class Absence:
         self.note = note
 
     def __eq__(self, other):
-        if not isinstance(other, Absence): return NotImplemented
+        if not isinstance(other, Absence):
+            return NotImplemented
         return (self.subject == other.subject and self.date == other.date and self.hours == other.hours)
 
     def __hash__(self):
@@ -146,7 +151,8 @@ def find_rasp_entity(name: str) -> list[RaspEntity]:
             "MATCH (name) AGAINST (%(q)s IN BOOLEAN MODE) AS prob "
             "FROM rasp_entities "
             "WHERE MATCH (name) AGAINST (%(q)s IN BOOLEAN MODE) > 0 "
-            "ORDER BY prob DESC LIMIT 6", {"q": search_string},
+            "ORDER BY prob DESC LIMIT 6",
+            {"q": search_string},
         )
         return [RaspEntity(r[0], RaspEntityType(r[1]), r[2]) for r in cur.fetchall()]
 
@@ -159,7 +165,8 @@ def update_rasp_entities(entities: list[RaspEntity]) -> None:
             )
             res = cur.fetchone()
             if res is not None:
-                if res[0] == entity.id: continue
+                if res[0] == entity.id:
+                    continue
                 cur.execute(
                     "SELECT id FROM rasp_entities WHERE entity_id = %s AND type = %s",
                     (entity.id, entity.type.value),
@@ -212,14 +219,20 @@ class User:
             con.commit()
 
     @property
-    def show_timestamps(self) -> bool: return bool(self._get_field("show_timestamps"))
+    def show_timestamps(self) -> bool:
+        return bool(self._get_field("show_timestamps"))
+
     @show_timestamps.setter
-    def show_timestamps(self, value: bool): self._set_field("show_timestamps", value)
+    def show_timestamps(self, value: bool):
+        self._set_field("show_timestamps", value)
 
     @property
-    def show_extended_info(self) -> bool: return bool(self._get_field("show_extended_info"))
+    def show_extended_info(self) -> bool:
+        return bool(self._get_field("show_extended_info"))
+
     @show_extended_info.setter
-    def show_extended_info(self, value: bool): self._set_field("show_extended_info", value)
+    def show_extended_info(self, value: bool):
+        self._set_field("show_extended_info", value)
 
     @property
     def rasp_entity(self) -> Optional[RaspEntity]:
@@ -230,7 +243,8 @@ class User:
                 "WHERE chat_id = %s", (self.chat_id,),
             )
             row = cur.fetchone()
-            if row is None: return None
+            if row is None:
+                return None
             return RaspEntity(row[0], RaspEntityType(row[1]), row[2])
 
     @rasp_entity.setter
@@ -255,7 +269,8 @@ class User:
                 "WHERE chat_id = %s", (self.chat_id,),
             )
             row = cur.fetchone()
-            if row is None: return None
+            if row is None:
+                return None
             return RaspEntity(row[0], RaspEntityType(row[1]), row[2])
 
     @sub_entity.setter
@@ -272,29 +287,44 @@ class User:
             con.commit()
 
     @property
-    def surname(self) -> Optional[str]: return self._get_field("surname")
+    def surname(self) -> Optional[str]:
+        return self._get_field("surname")
+
     @surname.setter
-    def surname(self, value: Optional[str]): self._set_field("surname", value)
+    def surname(self, value: Optional[str]):
+        self._set_field("surname", value)
 
     @property
-    def ej_group(self) -> Optional[str]: return self._get_field("ej_group")
+    def ej_group(self) -> Optional[str]:
+        return self._get_field("ej_group")
+
     @ej_group.setter
-    def ej_group(self, value: Optional[str]): self._set_field("ej_group", value)
+    def ej_group(self, value: Optional[str]):
+        self._set_field("ej_group", value)
 
     @property
-    def ej_sub(self) -> bool: return bool(self._get_field("ej_sub"))
+    def ej_sub(self) -> bool:
+        return bool(self._get_field("ej_sub"))
+
     @ej_sub.setter
-    def ej_sub(self, value: bool): self._set_field("ej_sub", value)
+    def ej_sub(self, value: bool):
+        self._set_field("ej_sub", value)
 
     @property
-    def birth(self) -> Optional[str]: return self._get_field("birth")
+    def birth(self) -> Optional[str]:
+        return self._get_field("birth")
+
     @birth.setter
-    def birth(self, value: Optional[str]): self._set_field("birth", value)
+    def birth(self, value: Optional[str]):
+        self._set_field("birth", value)
 
     @property
-    def status(self) -> Status: return Status(self._get_field("status"))
+    def status(self) -> Status:
+        return Status(self._get_field("status"))
+
     @status.setter
-    def status(self, value: Status): self._set_field("status", value.value)
+    def status(self, value: Status):
+        self._set_field("status", value.value)
 
 # ── Subscription queries ──────────────────────────────────────────────
 
@@ -332,7 +362,8 @@ def get_marks(user: User) -> list[Mark]:
         return [Mark(*r) for r in cur.fetchall()]
 
 def add_marks(user: User, marks: list[Mark]) -> None:
-    if not marks: return
+    if not marks:
+        return
     with closing(get_connection()) as con, closing(con.cursor()) as cur:
         cur.executemany(
             "INSERT INTO ej_marks (chat_id, mark, name, month, day, title) VALUES (%s, %s, %s, %s, %s, %s)",
@@ -370,14 +401,16 @@ def get_absences_summary(user: User) -> dict[str, int]:
     with closing(get_connection()) as con, closing(con.cursor()) as cur:
         cur.execute(
             "SELECT subject, SUM(hours) FROM user_absences "
-            "WHERE chat_id = %s GROUP BY subject ORDER BY subject", (user.chat_id,),
+            "WHERE chat_id = %s GROUP BY subject ORDER BY subject",
+            (user.chat_id,),
         )
         return {r[0]: int(r[1]) for r in cur.fetchall()}
 
 def get_total_absences(user: User) -> int:
     with closing(get_connection()) as con, closing(con.cursor()) as cur:
         cur.execute(
-            "SELECT COALESCE(SUM(hours), 0) FROM user_absences WHERE chat_id = %s", (user.chat_id,),
+            "SELECT COALESCE(SUM(hours), 0) FROM user_absences WHERE chat_id = %s",
+            (user.chat_id,),
         )
         return int(cur.fetchone()[0])
 
@@ -385,12 +418,14 @@ def add_absence(user: User, absence: Absence) -> None:
     with closing(get_connection()) as con, closing(con.cursor()) as cur:
         cur.execute(
             "INSERT INTO user_absences (chat_id, subject, absence_date, hours, note) "
-            "VALUES (%s, %s, %s, %s, %s)", (user.chat_id, absence.subject, absence.date, absence.hours, absence.note),
+            "VALUES (%s, %s, %s, %s, %s)",
+            (user.chat_id, absence.subject, absence.date, absence.hours, absence.note),
         )
         con.commit()
 
 def add_absences_bulk(user: User, absences: list[Absence]) -> None:
-    if not absences: return
+    if not absences:
+        return
     with closing(get_connection()) as con, closing(con.cursor()) as cur:
         cur.executemany(
             "INSERT INTO user_absences (chat_id, subject, absence_date, hours, note) "
@@ -413,11 +448,12 @@ def sync_absences_from_marks(user: User, marks: list[Mark]) -> list[Absence]:
     existing = set(get_absences(user))
     new_absences = []
     for m in marks:
-        if "н" not in m.mark.lower(): continue
+        if "н" not in m.mark.lower():
+            continue
         n_count = m.mark.lower().count("н")
         absence = Absence(
             subject=m.name,
-            date=f"{m.day}.{m.month}",
+            date=f"{int(m.day):02d}.{m.month}",
             hours=n_count,
             note="Из электронного журнала",
         )
