@@ -1,5 +1,4 @@
 """Admin handlers — broadcast messaging."""
-
 from telethon import events
 
 from ..client import client
@@ -62,7 +61,6 @@ async def handle_admin_text(event: events.NewMessage.Event) -> bool:
     """Process admin broadcast text. Returns True if handled."""
     from .common import actions, Action
     from telethon import Button
-
     if event.chat_id not in actions or actions[event.chat_id] != Action.SEND:
         return False
     send_buffer[event.chat_id] = event.message.text
@@ -70,8 +68,8 @@ async def handle_admin_text(event: events.NewMessage.Event) -> bool:
         event.chat_id,
         MESSAGES['admin']['send']['sure'],
         buttons=[
-            [Button.inline("✅ Да, отправить", data='admin:send_confirm')],
-            [Button.inline("❌ Отмена", data='admin:send_cancel')],
+            [Button.inline(MESSAGES['admin']['send']['confirm_btn'], data='admin:send_confirm')],
+            [Button.inline(MESSAGES['buttons']['cancel'], data='admin:send_cancel')],
         ],
     )
     actions.pop(event.chat_id)
