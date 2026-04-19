@@ -1,4 +1,4 @@
-\"\"\"Schedule handlers — view, search, set entity, navigation.\"\"\"
+"""Schedule handlers — view, search, set entity, navigation."""
 import logging
 from datetime import datetime, timezone, timedelta
 from functools import wraps
@@ -447,7 +447,7 @@ async def set_entity_command(event: events.NewMessage.Event, user: User):
 # ── Search text handler ──────────────────────────────────────────────
 
 async def handle_rasp_search(event: events.NewMessage.Event) -> bool:
-    \"\"\"Process schedule search text. Returns True if handled.\"\"\"
+    """Process schedule search text. Returns True if handled."""
     if event.chat_id not in actions or actions[event.chat_id] != Action.RASP_SEARCH:
         return False
 
@@ -463,7 +463,7 @@ async def handle_rasp_search(event: events.NewMessage.Event) -> bool:
 
 
 async def handle_set_entity(event: events.NewMessage.Event) -> bool:
-    \"\"\"Process set_entity text input. Returns True if handled.\"\"\"
+    """Process set_entity text input. Returns True if handled."""
     if event.chat_id not in actions or actions[event.chat_id] != Action.SET_ENTITY:
         return False
 
