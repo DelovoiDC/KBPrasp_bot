@@ -33,7 +33,6 @@ def error_handler(func):
 
 
 # ── Action state machine (multi-step input flows) ────────────────────
-
 class Action(Enum):
     FEEDBACK = 'feedback'
     SEND = 'send'
@@ -44,7 +43,7 @@ class Action(Enum):
     ABS_DATE = 'abs_date'
     ABS_HOURS = 'abs_hours'
     RASP_SEARCH = 'rasp_search'
-        SET_ENTITY = 'set_entity'
+    SET_ENTITY = 'set_entity'
 
 
 actions: dict[int, Action] = {}
@@ -56,8 +55,7 @@ async def cancel(chat_id: int):
         actions.pop(chat_id)
 
 
-# ── MessagePane formatting (kept from original utils.py) ─────────────
-
+# ── MessagePane formatting ─────────────────────────────────────────
 class MessagePaneDirection(Enum):
     VERTICAL = 'vertical'
     HORIZONTAL = 'horizontal'
@@ -66,29 +64,6 @@ class MessagePaneDirection(Enum):
 class MessageContentConstraint(Enum):
     PLAIN = 'plain'
     FILL = 'fill'
-
-
-class MessageModifierFlag:
-    NONE = 0
-    BOLD = 1
-    ITALIC = 2
-    STRIKETHROUGH = 4
-
-    def __init__(self, value=0):
-        self.value = value
-
-    def __or__(self, other):
-        if isinstance(other, int):
-            return self.value | other
-        return self.value | other.value
-
-    def __ror__(self, other):
-        return self.__or__(other)
-
-    def __contains__(self, item):
-        if isinstance(item, int):
-            return bool(self.value & item)
-        return bool(self.value & item.value)
 
 
 from enum import Flag as _Flag
@@ -130,8 +105,7 @@ class TextMessageContent(MessageContent):
 
 
 class MessagePane(MessageContent):
-    def __init__(self, direction: MessagePaneDirection, size: int = 0,
-                 constraint=MessageContentConstraint.PLAIN):
+    def __init__(self, direction: MessagePaneDirection, size: int = 0, constraint=MessageContentConstraint.PLAIN):
         self.direction = direction
         self._content = []
         self.size = size
@@ -151,15 +125,15 @@ class MessagePane(MessageContent):
 
     def render(self) -> str:
         from itertools import zip_longest
-
         fill_count = sum(1 for c in self._content if c.constraint == MessageContentConstraint.FILL)
         spacings = []
         if fill_count:
             space, mod = divmod(self.size - self.content_length(), fill_count)
             spacings = [s + r for s, r in zip_longest(
-                [space] * fill_count, [1] * mod, fillvalue=0
+                [space] * fill_count,
+                [1] * mod,
+                fillvalue=0
             )]
-
         message = ''
         for content in self._content:
             spacer = '\n' if self.direction == MessagePaneDirection.VERTICAL else '⠀'
@@ -170,10 +144,8 @@ class MessagePane(MessageContent):
                 message += spacer * (spacing // 2 + spacing % 2)
                 message += content.render()
                 message += spacer * (spacing // 2)
-
             if self.direction == MessagePaneDirection.VERTICAL:
                 message += '\n'
-
         if self.direction == MessagePaneDirection.VERTICAL and message.endswith('\n'):
             message = message[:-1]
         return message
