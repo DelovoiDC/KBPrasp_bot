@@ -10,7 +10,7 @@ from ..database import (
     add_marks, get_marks, get_average_data, replace_average_data,
 )
 from ..parsers.journal import JournalParser
-from ..keyboards.menus import ej_menu, back_to_main, cancel_button
+from ..keyboards.menus import ej_menu, ej_logout_confirm, back_to_main, cancel_button
 from .common import (
     error_handler, common_translit, Action, actions,
 )
@@ -39,7 +39,6 @@ async def check_ej(user: User, surname: str, group, birth: str) -> list[Mark]:
 
 
 def _mark_emoji(mark_str: str) -> str:
-    """Return color emoji based on numeric mark value."""
     try:
         val = float(mark_str.strip())
         if val >= 7:
@@ -53,7 +52,6 @@ def _mark_emoji(mark_str: str) -> str:
 
 
 def format_marks(marks: list[Mark]) -> str:
-    """Format marks for display with color-coded emojis."""
     if not marks:
         return MESSAGES['ej']['no_marks']
 
@@ -135,6 +133,42 @@ async def handle_ej_average(event: events.CallbackQuery.Event, user: User):
                 emoji = '⚪'
             msg += f'{emoji} {m.name}: `{m.mark}`\n'
     await client.edit_message(event.chat_id, event.message_id, msg, buttons=back_to_main())
+
+
+# ── EJ Logout ────────────────────────────────────────────────────────
+
+@client.on(events.CallbackQuery(data='ej:logout'))
+@error_handler
+@with_user
+@_users_only
+async def handle_ej_logout(event: events.CallbackQuery.Event, user: User):
+    await event.answer()
+    surname = user.surname or '—'
+    group = user.ej_group or '—'
+    await client.edit_message(
+        event.chat_id, event.message_id,
+        f"🚪 **Выход из профиля**\n\nТекущий профиль: **{surname}**, группа **{group}**\n\nВы уверены, что хотите выйти?",
+        parse_mode='md',
+        buttons=ej_logout_confirm()
+    )
+
+
+@client.on(events.CallbackQuery(data='ej:logout_confirm'))
+@error_handler
+@with_user
+@_users_only
+async def handle_ej_logout_confirm(event: events.CallbackQuery.Event, user: User):
+    await event.answer()
+    user.surname = None
+    user.ej_group = None
+    user.birth = None
+    user.ej_sub = False
+    await client.edit_message(
+        event.chat_id, event.message_id,
+        MESSAGES['del_ej']['success'],
+        parse_mode='md',
+        buttons=back_to_main()
+    )
 
 
 async def handle_ej_text(event: events.NewMessage.Event) -> bool:

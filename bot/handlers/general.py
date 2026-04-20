@@ -12,7 +12,7 @@ from .common import error_handler, Action, actions, cancel
 logger = logging.getLogger(__name__)
 feedback_buffer = {}
 
-# ── /start — show main menu ─────────────────────────────────────────────
+# ── /start — show main menu ──────────────────────────────────────────
 @client.on(events.NewMessage(pattern=r'^/start'))
 @error_handler
 async def start_handler(event: events.NewMessage.Event):
@@ -23,7 +23,7 @@ async def start_handler(event: events.NewMessage.Event):
         buttons=main_menu(),
     )
 
-# ── /help ──────────────────────────────────────────────────────
+# ── /help ─────────────────────────────────────────────────────────────
 @client.on(events.NewMessage(pattern=r'^/help'))
 @error_handler
 async def help_handler(event: events.NewMessage.Event):
@@ -34,7 +34,7 @@ async def help_handler(event: events.NewMessage.Event):
         buttons=back_to_main()
     )
 
-# ── Main menu callback ─────────────────────────────────────────
+# ── Main menu callback ───────────────────────────────────────────────
 @client.on(events.CallbackQuery(pattern=r'^menu:main$'))
 @error_handler
 async def handle_main_menu(event: events.CallbackQuery.Event):
@@ -47,7 +47,21 @@ async def handle_main_menu(event: events.CallbackQuery.Event):
         buttons=main_menu()
     )
 
-# ── Feedback ──────────────────────────────────────────────────
+# ── Cancel action:cancel ─────────────────────────────────────────────
+@client.on(events.CallbackQuery(data='action:cancel'))
+@error_handler
+async def handle_cancel(event: events.CallbackQuery.Event):
+    await event.answer()
+    actions.pop(event.chat_id, None)
+    await client.edit_message(
+        event.chat_id,
+        event.message_id,
+        MESSAGES['cancel'],
+        parse_mode='md',
+        buttons=back_to_main()
+    )
+
+# ── Feedback ─────────────────────────────────────────────────────────
 @client.on(events.CallbackQuery(data='menu:feedback'))
 @error_handler
 @with_user
@@ -120,6 +134,7 @@ async def feedback_send(event: events.CallbackQuery.Event):
 async def feedback_cancel(event: events.CallbackQuery.Event):
     await event.answer()
     feedback_buffer.pop(event.chat_id, None)
+    actions.pop(event.chat_id, None)
     await client.edit_message(
         event.chat_id,
         event.message_id,
@@ -128,7 +143,7 @@ async def feedback_cancel(event: events.CallbackQuery.Event):
         buttons=back_to_main()
     )
 
-# ── Feedback text collector (registered in __init__) ─────────────────────
+# ── Feedback text collector ──────────────────────────────────────────
 async def handle_feedback_text(event: events.NewMessage.Event) -> bool:
     """Process feedback text input. Returns True if handled."""
     if event.chat_id not in actions or actions[event.chat_id] != Action.FEEDBACK:

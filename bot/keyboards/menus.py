@@ -9,8 +9,9 @@ def main_menu():
         [Button.inline("❌ Пропуски (н-ки)", b"menu:absences")],
         [Button.inline("🔔 Подписки", b"menu:subs")],
         [Button.inline("⚙️ Настройки", b"menu:settings")],
-        [Button.inline("💬 Отзыв", b"menu:feedback")],
         [Button.inline("⏰ Когда Кончится?", b"menu:when_end")],
+        [Button.inline("📆 Че По Выходным?", b"menu:weekends")],
+        [Button.inline("💬 Отзыв", b"menu:feedback")],
     ]
 
 
@@ -69,7 +70,15 @@ def ej_menu():
     return [
         [Button.inline("📊 Все оценки", b"ej:marks")],
         [Button.inline("📈 Средний балл", b"ej:average")],
+        [Button.inline("🚪 Выйти из профиля", b"ej:logout")],
         [Button.inline("🔙 В главное меню", b"menu:main")],
+    ]
+
+
+def ej_logout_confirm():
+    return [
+        [Button.inline("✅ Да, выйти", b"ej:logout_confirm")],
+        [Button.inline("❌ Отмена", b"menu:ej")],
     ]
 
 
