@@ -5,8 +5,8 @@ from telethon import Button
 def main_menu():
     return [
         [Button.inline("📅 Расписание", b"menu:rasp")],
-        [Button.inline("📓 Журнал", b"menu:journal")],
-        [Button.inline("❌ Пропуски", b"menu:absences")],
+        [Button.inline("📓 Электронный журнал", b"menu:ej")],
+        [Button.inline("❌ Пропуски (н-ки)", b"menu:absences")],
         [Button.inline("🔔 Подписки", b"menu:subscriptions")],
         [Button.inline("⚙️ Настройки", b"menu:settings")],
         [Button.inline("💬 Отзыв", b"menu:feedback")],
@@ -14,7 +14,7 @@ def main_menu():
 
 
 def back_to_main():
-    return [[Button.inline("🏠 Главное меню", b"menu:main")]]
+    return [[Button.inline("🔙 В главное меню", b"menu:main")]]
 
 
 def cancel_button():
@@ -30,19 +30,19 @@ def feedback_confirm():
 
 def absences_menu():
     return [
-        [Button.inline("📋 Посмотреть пропуски", b"abs:view")],
+        [Button.inline("📋 Просмотреть пропуски", b"abs:view")],
         [Button.inline("📊 Сводка по предметам", b"abs:summary")],
         [Button.inline("🔄 Синхронизировать с журналом", b"abs:sync")],
-        [Button.inline("🏠 Главное меню", b"menu:main")],
+        [Button.inline("🔙 В главное меню", b"menu:main")],
     ]
 
 
 def rasp_menu():
     return [
         [Button.inline("📅 Моё расписание", b"rasp:my")],
-        [Button.inline("🔍 Поиск", b"rasp:search")],
-        [Button.inline("⚙️ Установить объект", b"rasp:set_entity")],
-        [Button.inline("🏠 Главное меню", b"menu:main")],
+        [Button.inline("🔍 Поиск расписания", b"rasp:search")],
+        [Button.inline("📌 Выбрать группу / преподавателя", b"rasp:set_entity")],
+        [Button.inline("🔙 В главное меню", b"menu:main")],
     ]
 
 
@@ -66,30 +66,33 @@ def rasp_entity_buttons(entities, action: str):
 
 def ej_menu():
     return [
-        [Button.inline("📝 Оценки", b"ej:marks")],
-        [Button.inline("🏠 Главное меню", b"menu:main")],
+        [Button.inline("📊 Все оценки", b"ej:marks")],
+        [Button.inline("📈 Средний балл", b"ej:average")],
+        [Button.inline("🔙 В главное меню", b"menu:main")],
     ]
 
 
 def subs_menu():
     return [
-        [Button.inline("📅 Подписка на расписание", b"sub:rasp")],
-        [Button.inline("📓 Подписка на журнал", b"sub:ej")],
-        [Button.inline("🏠 Главное меню", b"menu:main")],
+        [Button.inline("📅 Подписаться на расписание", b"sub:rasp")],
+        [Button.inline("❌ Отписаться от расписания", b"unsub:rasp")],
+        [Button.inline("📓 Подписаться на журнал", b"sub:ej")],
+        [Button.inline("❌ Отписаться от журнала", b"unsub:ej")],
+        [Button.inline("🔙 В главное меню", b"menu:main")],
     ]
 
 
 def settings_menu():
     return [
-        [Button.inline("🕐 Время пар", b"setting:show_timestamps")],
-        [Button.inline("📋 Расширенная инфо", b"setting:show_extended_info")],
-        [Button.inline("🏠 Главное меню", b"menu:main")],
+        [Button.inline("🕰 Временные отметки", b"setting:show_timestamps")],
+        [Button.inline("📊 Расширенная информация", b"setting:show_extended_info")],
+        [Button.inline("🔙 В главное меню", b"menu:main")],
     ]
 
 
 def setting_toggle(setting: str, enabled: bool):
-    label = "🔴 Выключить" if enabled else "🟢 Включить"
+    label = "❌ Отключить" if enabled else "✅ Включить"
     return [
         [Button.inline(label, f"toggle:{setting}:{'disable' if enabled else 'enable'}".encode())],
-        [Button.inline("🏠 Главное меню", b"menu:main")],
+        [Button.inline("🔙 В главное меню", b"menu:main")],
     ]
