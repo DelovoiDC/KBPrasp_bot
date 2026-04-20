@@ -12,7 +12,7 @@ from .common import error_handler, Action, actions, cancel
 logger = logging.getLogger(__name__)
 feedback_buffer = {}
 
-# ── /start — show main menu ──────────────────────────────────────────
+# ── /start — show main menu ─────────────────────────────────────────────
 @client.on(events.NewMessage(pattern=r'^/start'))
 @error_handler
 async def start_handler(event: events.NewMessage.Event):
@@ -23,7 +23,7 @@ async def start_handler(event: events.NewMessage.Event):
         buttons=main_menu(),
     )
 
-# ── /help ─────────────────────────────────────────────────────────────
+# ── /help ──────────────────────────────────────────────────────
 @client.on(events.NewMessage(pattern=r'^/help'))
 @error_handler
 async def help_handler(event: events.NewMessage.Event):
@@ -34,7 +34,7 @@ async def help_handler(event: events.NewMessage.Event):
         buttons=back_to_main()
     )
 
-# ── Main menu callback ───────────────────────────────────────────────
+# ── Main menu callback ─────────────────────────────────────────
 @client.on(events.CallbackQuery(pattern=r'^menu:main$'))
 @error_handler
 async def handle_main_menu(event: events.CallbackQuery.Event):
@@ -47,7 +47,7 @@ async def handle_main_menu(event: events.CallbackQuery.Event):
         buttons=main_menu()
     )
 
-# ── Feedback ─────────────────────────────────────────────────────────
+# ── Feedback ──────────────────────────────────────────────────
 @client.on(events.CallbackQuery(data='menu:feedback'))
 @error_handler
 @with_user
@@ -101,11 +101,12 @@ async def feedback_send(event: events.CallbackQuery.Event):
     text = feedback_buffer.pop(event.chat_id)
     sender = await event.get_sender()
     user_link = f'@{sender.username}' if sender.username else f'[{sender.first_name}](tg://user?id={sender.id})'
+    full_name = ' '.join(filter(None, [sender.first_name, getattr(sender, 'last_name', None)]))
 
     feedback_msg = (
-        "📝 **Новый отзыв**\n"
-        f"От: {user_link}\n"
-        f"ID: `{event.chat_id}`\n\n"
+        f"📝 **Сообщение от учащегося**\n"
+        f"👤 {user_link} ({full_name})\n"
+        f"🔑 ID: `{event.chat_id}`\n\n"
         f"{text}"
     )
 
@@ -127,7 +128,7 @@ async def feedback_cancel(event: events.CallbackQuery.Event):
         buttons=back_to_main()
     )
 
-# ── Feedback text collector (registered in __init__) ─────────────────
+# ── Feedback text collector (registered in __init__) ─────────────────────
 async def handle_feedback_text(event: events.NewMessage.Event) -> bool:
     """Process feedback text input. Returns True if handled."""
     if event.chat_id not in actions or actions[event.chat_id] != Action.FEEDBACK:
