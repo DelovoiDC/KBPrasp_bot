@@ -7,9 +7,10 @@ def main_menu():
         [Button.inline("📅 Расписание", b"menu:rasp")],
         [Button.inline("📓 Электронный журнал", b"menu:ej")],
         [Button.inline("❌ Пропуски (н-ки)", b"menu:absences")],
-        [Button.inline("🔔 Подписки", b"menu:subscriptions")],
+        [Button.inline("🔔 Подписки", b"menu:subs")],
         [Button.inline("⚙️ Настройки", b"menu:settings")],
         [Button.inline("💬 Отзыв", b"menu:feedback")],
+        [Button.inline("⏰ Когда Кончится?", b"menu:when_end")],
     ]
 
 
@@ -72,12 +73,12 @@ def ej_menu():
     ]
 
 
-def subs_menu():
+def subs_menu(has_rasp: bool = False, has_ej: bool = False):
     return [
-        [Button.inline("📅 Подписаться на расписание", b"sub:rasp")],
-        [Button.inline("❌ Отписаться от расписания", b"unsub:rasp")],
-        [Button.inline("📓 Подписаться на журнал", b"sub:ej")],
-        [Button.inline("❌ Отписаться от журнала", b"unsub:ej")],
+        [Button.inline("📅 Подписаться на расписание", b"subs:sub_rasp")],
+        [Button.inline("❌ Отписаться от расписания", b"subs:unsub_rasp")],
+        [Button.inline("📓 Подписаться на журнал", b"subs:sub_ej")],
+        [Button.inline("❌ Отписаться от журнала", b"subs:unsub_ej")],
         [Button.inline("🔙 В главное меню", b"menu:main")],
     ]
 
