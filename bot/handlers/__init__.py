@@ -5,7 +5,7 @@ from telethon import events
 from ..client import client
 from ..config import MESSAGES
 from .common import error_handler
-from . import general, schedule, journal, absences, subscriptions, settings, admin, relay
+from . import general, schedule, journal, absences, subscriptions, settings, admin, relay, when_end
 
 
 @client.on(events.NewMessage())
